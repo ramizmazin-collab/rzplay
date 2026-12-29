@@ -61,6 +61,6 @@ $('join').onclick=action(async()=>{let u=confirmed(),n=nickname(),c=normalizeCod
 $('ready').onclick=action(async()=>{let slot=localUserSlot(current);if(!slot||!active)throw Error('لا توجد غرفة.');await set(ref(db,rootPath+'/'+active+'/slots/'+slot+'/ready'),!current.slots[slot].ready)});
 $('leave').onclick=action(async()=>{let slot=localUserSlot(current),c=active;if(!slot||slot==='1')return;await set(ref(db,rootPath+'/'+c+'/slots/'+slot),null);detach();show('lobby');say('غادرت الغرفة.')});
 $('close').onclick=action(async()=>{if(!active||current?.owner!==auth.currentUser?.uid)return;if(!confirm('تغلق الغرفة لكل اللاعبين؟'))return;await set(ref(db,rootPath+'/'+active+'/status'),'closed');detach();show('lobby');say('تم إغلاق الغرفة.')});
-$('playOnline').onclick=()=>{if(active&&current?.game==='domino')location.href='asat-online-domino.html?room='+encodeURIComponent(active)};
+$('playOnline').onclick=()=>{if(active&&current?.game==='domino')location.href='asat-online-domino-table.html?room='+encodeURIComponent(active)};
 $('copy').onclick=action(async()=>{if(!active)return;await navigator.clipboard.writeText(active);say('تم نسخ الكود.')});
 </script></body></html>
