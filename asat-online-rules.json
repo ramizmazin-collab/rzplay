@@ -145,6 +145,13 @@
           }
         }
       }
+    },
+    "asatPublicRoomsV1": {
+      ".read": "auth != null && auth.token.email_verified === true",
+      "$code": {
+        ".write": "auth != null && auth.token.email_verified === true && $code.matches(/^[A-HJ-NP-Z2-9]{10}$/) && root.child('asatLobbyV1').child($code).child('owner').val() === auth.uid && (!newData.exists() || (root.child('asatLobbyV1').child($code).child('status').val() === 'open' && root.child('asatLobbyV1').child($code).child('publicUntil').val() > now && newData.val() === root.child('asatLobbyV1').child($code).child('publicUntil').val()))",
+        ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 86400000"
+      }
     }
   }
 }
