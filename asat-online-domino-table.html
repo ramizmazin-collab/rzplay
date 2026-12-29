@@ -17,10 +17,19 @@ main{width:100%;max-width:1100px;height:100%;min-height:0;padding:6px;gap:5px}he
 .table .tile .pip,.table .tile.horizontal .pip,.table .hand .tile .pip{position:absolute!important;width:23%!important;height:auto!important;aspect-ratio:1!important;border-radius:50%!important;transform:translate(-50%,-50%)!important;display:block!important;box-shadow:inset 0 1px 2px #000,0 1px 1px #fff9!important}
 .table .tile.horizontal .half+.half{border-top:0!important;border-left:1.5px solid #514a3d!important}
 .table .tile:not(.horizontal) .half+.half{border-top:1.5px solid #514a3d!important;border-left:0!important}
+
+.table[data-seats="2"]{grid-template-columns:0 minmax(0,1fr) 0!important;column-gap:0!important}
+.table[data-seats="3"]{grid-template-columns:0 minmax(0,1fr) 35px!important}
+.table[data-seats="2"] .extraSeat,.table[data-seats="3"] .extraSeat.left{display:none}
+.board .target{opacity:1!important;outline:2px dashed #ffd36a9e;background:#ffd36a12!important;border-radius:5px;box-shadow:0 0 8px #ffd36a44;animation:targetPulse .85s infinite alternate}
+.board .target.opening{background:#e8c36a33!important}
+@keyframes targetPulse{to{outline-color:#ffedac;box-shadow:0 0 12px #ffd36a99}}
+.table .flightTile{pointer-events:none!important;z-index:100003!important;filter:none!important}
+@media(prefers-reduced-motion:reduce){.board .target{animation:none}}
 </style></head><body><main><header><div><h1>♛ ASAT · دومينو أونلاين</h1><div class="muted">الطاولة الأصلية · اختبار محمي</div></div><a href="asat-online-lobby.html" id="back">الغرف</a><button id="sound" class="soundBtn">الصوت ✓</button><span class="badge" id="connected">يتم الربط</span></header>
 <div id="waiting" class="panel"><h2>تجهيز المباراة</h2><p id="waitingText">يتم التحقق من الغرفة وتسجيل الدخول...</p></div>
 <section id="game" hidden><div class="bar"><span id="roomCode" class="muted"></span><span id="score" class="score"></span><span id="timer">—</span></div>
 <div class="table" id="table"><div class="topSeat" id="topSeat"></div><div class="extraSeat left" id="extra1"></div><div class="board" id="board"></div><div class="extraSeat right" id="extra2"></div><div class="bottomSeat"><div class="label" id="myLabel"></div><div id="hand" class="hand"></div></div><div id="result" class="resultOverlay" hidden></div></div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
-<div class="controls"><button class="ctrl" id="left" disabled>اليسار</button><button class="ctrl" id="right" disabled>اليمين</button><button class="ctrl alt" id="draw" disabled>سحب</button><button class="ctrl alt" id="pass" disabled>Pass</button><button class="ctrl alt" id="next" hidden>الجولة التالية</button></div></section><p class="muted note">نسخة اختبار الأونلاين — المضيف لازم يبقى متصل.</p></main>
-<script type="module" src="./asat-online-domino-table.mjs"></script></body></html>
+<div class="controls"><button class="ctrl alt" id="draw" disabled>سحب</button><button class="ctrl alt" id="next" hidden>الجولة التالية</button></div></section><p class="muted note">نسخة اختبار الأونلاين — المضيف لازم يبقى متصل.</p></main>
+<script type="module" src="./asat-online-domino-table.mjs?v=5"></script></body></html>
