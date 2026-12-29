@@ -1,5 +1,6 @@
 package com.asatgames.royalclub;
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.os.Bundle;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
@@ -13,7 +14,7 @@ import android.widget.FrameLayout;
 import java.io.InputStream;
 import android.content.res.AssetManager;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private static final String GAME = "https://ramizmazin-collab.github.io/rzplay/";
     private static final String LOCAL = "https://appassets.androidplatform.net/assets/";
     private static final String HOME = GAME + "asat-entry.html?v=12";
@@ -36,6 +37,9 @@ public final class MainActivity extends Activity {
             return insets;
         });
         setContentView(root);
+        getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
+            @Override public void handleOnBackPressed(){if(view.canGoBack())view.goBack();else{setEnabled(false);getOnBackPressedDispatcher().onBackPressed();}}
+        });
         view.setBackgroundColor(Color.rgb(11,23,36));
         WebSettings s=view.getSettings();
         s.setJavaScriptEnabled(true);
@@ -49,7 +53,7 @@ public final class MainActivity extends Activity {
         view.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r){
                 Uri u=r.getUrl();
-                if(isGame(u))return false;
+                if(isGame(u)){if(r.isForMainFrame()&&u.toString().startsWith(GAME))offlineFallback=false;return false;}
                 if(r.isForMainFrame() && "https".equals(u.getScheme())){
                     try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ignored){}
                 }
@@ -57,7 +61,7 @@ public final class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req){
                 Uri u=req.getUrl();
-                if(!LOCAL.startsWith("https://"+u.getHost()+"/")||!"https".equals(u.getScheme())||u.getPath()==null||!u.getPath().startsWith("/assets/"))return null;
+                if(!"appassets.androidplatform.net".equals(u.getHost())||!"https".equals(u.getScheme())||u.getPath()==null||!u.getPath().startsWith("/assets/"))return null;
                 String p=u.getPath().substring(8);
                 if(p.contains("..")||p.contains("\\"))return null;
                 try{InputStream in=getAssets().open(p,AssetManager.ACCESS_STREAMING);String mime=p.endsWith(".html")?"text/html":p.endsWith(".js")||p.endsWith(".mjs")?"application/javascript":p.endsWith(".css")?"text/css":p.endsWith(".png")?"image/png":p.endsWith(".jpg")||p.endsWith(".jpeg")?"image/jpeg":p.endsWith(".mp3")?"audio/mpeg":p.endsWith(".mp4")?"video/mp4":p.endsWith(".svg")?"image/svg+xml":"application/octet-stream";return new WebResourceResponse(mime,mime.startsWith("text")||mime.contains("javascript")?"UTF-8":null,in);}catch(Exception ignored){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",java.util.Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));}
@@ -89,6 +93,5 @@ public final class MainActivity extends Activity {
         if(request==PICK&&chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));chooser=null;}
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);view.saveState(out);}
-    @Override public void onBackPressed(){if(view.canGoBack())view.goBack();else super.onBackPressed();}
     @Override protected void onDestroy(){if(chooser!=null)chooser.onReceiveValue(null);view.destroy();super.onDestroy();}
 }
