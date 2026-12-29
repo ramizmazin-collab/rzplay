@@ -1,0 +1,48 @@
+name: ASAT Android test bundle
+on:
+  push:
+    branches: [android-test-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Prepare bundled offline assets
+        shell: bash
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi android/app/src/main/assets
+          cp asat-icon-512.png android/app/src/main/res/drawable-nodpi/asat_icon.png
+          # Bundle existing game code and its existing user-owned assets.
+          python3 - <<'PY'
+          import pathlib, shutil
+          p=pathlib.Path('android/app/src/main/assets')
+          for f in pathlib.Path('.').iterdir():
+            if f.is_file() and f.suffix.lower() in {'.html','.js','.mjs','.css','.png','.jpg','.jpeg','.svg','.mp3','.mp4','.wav','.webp','.ogg','.json','.webmanifest'}:
+              if 'rules' in f.name.lower(): continue
+              shutil.copy2(f,p/f.name)
+          # Offline back links return to the local menu rather than requiring Firebase.
+          for name in ['asat-domino.html','asat-konkan.html','asat-domino-four.html']:
+            f=p/name
+            if f.exists():
+              import re
+              s=f.read_text()
+              s=re.sub(r'asat-online-lobby\.html(?:\?[^"\x27<> ]*)?', 'offline.html', s)
+              f.write_text(s)
+          PY
+      - name: Build release Android App Bundle
+        run: gradle --no-daemon -p android :app:bundleRelease :app:lintRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASAT-Android-unsigned
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error

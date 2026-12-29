@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.asatgames.royalclub'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.asatgames.royalclub'
+        minSdk 24
+        targetSdk 36
+        versionCode 12
+        versionName '1.0.12-test'
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
