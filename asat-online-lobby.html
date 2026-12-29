@@ -17,7 +17,7 @@
 <div class="cols"><div><label for="game">اللعبة</label><select id="game"><option value="domino">دومينو</option><option value="konkan">كونكان</option></select></div><div><label for="capacity">عدد اللاعبين</label><select id="capacity"><option value="2">لاعبان</option><option value="3">3 لاعبين</option><option value="4" selected>4 لاعبين</option></select></div></div>
 <label for="visibility">نوع الغرفة</label><select id="visibility"><option value="public" selected>عامة — تظهر بقائمة الغرف</option><option value="private">خاصة — بكود دعوة</option></select><button id="create" style="width:100%;margin-top:15px">إنشاء غرفة</button><hr><div class="row"><h2 class="grow">الغرف المفتوحة</h2><span class="pill" id="roomCount">0</span></div><p id="directoryStatus">يتم تحميل الغرف...</p><div id="directory"></div><details id="privateJoin"><summary>دخول غرفة خاصة بكود</summary><label for="invite">كود الدعوة</label><input id="invite" dir="ltr" maxlength="10" placeholder="XXXXXXXXXX" autocomplete="off"><button id="join" class="alt" style="width:100%;margin-top:12px">دخول الغرفة</button></details></section>
 <section class="card" id="table" hidden><div class="row"><h1 id="roomTitle" class="grow">الغرفة</h1><span class="pill" id="roomState"></span></div><div id="privateCode"><div class="code" id="code"></div><button id="copy" class="alt grow">نسخ كود الدعوة</button></div><div class="row"><button id="leave" class="alt">مغادرة</button></div><h2 style="margin:25px 0 8px">اللاعبون</h2><div id="seats"></div><button id="ready" style="width:100%;margin:14px 0">أنا جاهز</button><button id="playOnline" style="width:100%;margin:10px 0" hidden>دخول مباراة الدومينو</button><button id="close" class="alt" hidden>إغلاق الغرفة</button><p id="notice">هذي نسخة تجربة الغرف والمزامنة. تشغيل المباراة الأونلاين بعد ربط محرك اللعب؛ لا توجد رهانات أو مشتريات هنا.</p></section>
-<p class="subtle">نسخة اختبار خاصة بالغرف؛ لا تُضاف معلومات البريد الإلكتروني إلى الغرفة. تنتهي صلاحية الغرفة بعد 24 ساعة.</p></main>
+<p class="subtle">نسخة اختبار الغرف؛ لا تُضاف معلومات البريد الإلكتروني إلى الغرفة. تنتهي صلاحية الغرفة بعد 24 ساعة.</p></main>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,sendEmailVerification,sendPasswordResetEmail,signOut,reload,getIdToken} from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
@@ -25,7 +25,7 @@ import {getDatabase,ref,get,set,onValue,runTransaction,serverTimestamp,query,ord
 const config={apiKey:"AIzaSyCXTk_z7tt7r0JnhejlifKlX8jyIanynKA",authDomain:"rzplay.firebaseapp.com",databaseURL:"https://rzplay-default-rtdb.firebaseio.com",projectId:"rzplay",storageBucket:"rzplay.firebasestorage.app",messagingSenderId:"695331191650",appId:"1:695331191650:web:a8e4686364a0a1f97fca3b"};
 const app=initializeApp(config),auth=getAuth(app),db=getDatabase(app);
 const $=id=>document.getElementById(id), rootPath="asatLobbyV1", alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", codeRE=/^[A-HJ-NP-Z2-9]{10}$/;
-let active=null, current=null, unsubscribe=null, directoryUnsub=null, publicRooms={}, busy=false, offset=0, startingGame=false,wasAllReady=null;
+let active=null, current=null, unsubscribe=null, directoryUnsub=null, roomWatchers=new Map(), publicRooms={}, busy=false, offset=0, startingGame=false,wasAllReady=null;
 const buttons=[...document.querySelectorAll("button")];
 function say(message,err=false){$('status').textContent=message;$('status').classList.toggle("err",err)}
 function show(section){for(const id of ['account','verify','lobby','table'])$(id).hidden=id!==section}
@@ -47,7 +47,7 @@ function renderRoom(room){if(!room||room.expiresAt<=Date.now()+offset||room.stat
  const all=Object.keys(room.slots||{}).length===room.capacity&&Object.values(room.slots||{}).every(p=>p.ready);$('playOnline').hidden=!(all&&room.game==='domino');$('notice').textContent=all?(room.game==='domino'?'الجميع جاهز! تبدأ المباراة الآن.':'الجميع جاهز! ربط الكونكان قيد التطوير.'):'انتظر حتى تكتمل المقاعد ويضغط الجميع جاهز. لا توجد رهانات أو مشتريات.';if(all&&wasAllReady===false&&room.game==='domino'&&!startingGame){startingGame=true;let c=active;setTimeout(()=>{if(active===c&&current&&Object.keys(current.slots||{}).length===current.capacity&&Object.values(current.slots||{}).every(p=>p.ready)){location.href='asat-online-domino-table.html?room='+encodeURIComponent(c)+'&v=5'}else startingGame=false},600)}wasAllReady=all;
 }
 function listen(c){detach();active=c;show('table');$('code').textContent=c;unsubscribe=onValue(roomRef(c),s=>renderRoom(s.val()),e=>{detach();show('lobby');error(e)})}
-function stopDirectory(){directoryUnsub?.();directoryUnsub=null;publicRooms={};$('directory').replaceChildren()}
+function stopDirectory(){directoryUnsub?.();directoryUnsub=null;for(let off of roomWatchers.values())off();roomWatchers.clear();publicRooms={};$('directory').replaceChildren()}
 function renderDirectory(){
  let user=auth.currentUser;if(!user?.emailVerified)return;
  let cutoff=Date.now()+offset, rows=Object.entries(publicRooms).filter(([c,r])=>r&&r.publicUntil>cutoff&&r.status==='open'&&(localUserSlot(r)||Object.keys(r.slots||{}).length<r.capacity)).sort(([,a],[,b])=>b.createdAt-a.createdAt);
@@ -60,9 +60,16 @@ function renderDirectory(){
 }
 function startDirectory(){
  stopDirectory();$('directoryStatus').textContent='يتم تحميل الغرف...';
- const q=query(ref(db,rootPath),orderByChild('publicUntil'),startAt(Math.floor(Date.now()+offset-60000)),limitToFirst(100));
- directoryUnsub=onValue(q,s=>{publicRooms=s.val()||{};renderDirectory()},e=>{$('directoryStatus').textContent='تعذر تحميل الغرف العامة. حدّث الصفحة وجرب مجدداً.';console.warn(e.code)})
+ const entries=ref(db,'asatPublicRoomsV1');
+ function syncDirectory(snap){
+  let valid=Object.entries(snap.val()||{}).filter(([c,expires])=>codeRE.test(c)&&typeof expires==='number'&&expires>Date.now()+offset).sort((a,b)=>b[1]-a[1]).slice(0,100),keys=new Set(valid.map(([c])=>c));
+  for(let [c,off] of roomWatchers)if(!keys.has(c)){off();roomWatchers.delete(c);delete publicRooms[c]}
+  for(let [c] of valid)if(!roomWatchers.has(c)){let off=onValue(roomRef(c),s=>{let r=s.val();if(r?.publicUntil&&r.status==='open')publicRooms[c]=r;else delete publicRooms[c];renderDirectory()},()=>{delete publicRooms[c];renderDirectory()});roomWatchers.set(c,off)}
+  renderDirectory()
+ }
+ directoryUnsub=onValue(entries,syncDirectory,e=>{$('directoryStatus').textContent='تعذر تحميل الغرف العامة. حدّث الصفحة وجرب مجدداً.';console.warn(e.code)})
 }
+async function indexRoom(c,room){if(room?.publicUntil)await set(ref(db,'asatPublicRoomsV1/'+c),room.publicUntil)}
 onValue(ref(db,'.info/connected'),s=>{$('net').textContent=s.val()?'متصل':'غير متصل'});
 onValue(ref(db,'.info/serverTimeOffset'),s=>offset=Number(s.val())||0);
 onAuthStateChanged(auth,async user=>{detach();stopDirectory();if(!user){show('account');return}if(!user.emailVerified){show('verify');return}show('lobby');try{$('nickname').value=localStorage.getItem('asatName:'+user.uid)||''}catch{}startDirectory();let c=new URL(location.href).searchParams.get('room');if(c&&codeRE.test(normalizeCode(c))){$('invite').value=normalizeCode(c);$('privateJoin').open=true;try{let r=(await get(roomRef(normalizeCode(c)))).val();if(localUserSlot(r)&&r.status==='open')listen(normalizeCode(c))}catch{}}say('أهلاً بيك في ASAT')});
@@ -72,14 +79,14 @@ $('check').onclick=action(async()=>{const u=auth.currentUser;if(!u)return;await 
 $('resend').onclick=action(async()=>{await sendEmailVerification(auth.currentUser);say('أرسلنا الرابط.')});
 $('reset').onclick=action(async()=>{let email=$('email').value.trim();if(!email||!$('email').checkValidity())throw Error('اكتب بريدك أولاً.');await sendPasswordResetEmail(auth,email);say('إذا كان البريد مسجلاً سيصلك رابط إعادة التعيين.')});
 $('signout').onclick=$('signoutV').onclick=action(()=>signOut(auth));
-$('create').onclick=action(async()=>{let u=confirmed(),name=nickname(),capacity=Number($('capacity').value),game=$('game').value,c=code();let room={owner:u.uid,game,capacity,status:'open',createdAt:serverTimestamp(),expiresAt:Math.floor(Date.now()+offset+86300000),slots:{1:{uid:u.uid,name,ready:false}}};if($('visibility').value==='public')room.publicUntil=room.expiresAt;await set(roomRef(c),room);listen(c);say(room.publicUntil?'تم إنشاء الغرفة العامة. تظهر الآن للاعبين الأونلاين.':'تم إنشاء الغرفة الخاصة. انسخ الكود وادعُ أصدقاءك.')});
+$('create').onclick=action(async()=>{let u=confirmed(),name=nickname(),capacity=Number($('capacity').value),game=$('game').value,c=code();let room={owner:u.uid,game,capacity,status:'open',createdAt:serverTimestamp(),expiresAt:Math.floor(Date.now()+offset+86300000),slots:{1:{uid:u.uid,name,ready:false}}};if($('visibility').value==='public')room.publicUntil=room.expiresAt;await set(roomRef(c),room);listen(c);await indexRoom(c,room);say(room.publicUntil?'تم إنشاء الغرفة العامة. تظهر الآن للاعبين الأونلاين.':'تم إنشاء الغرفة الخاصة. انسخ الكود وادعُ أصدقاءك.')});
 async function joinRoom(c,preferred=null){let u=confirmed(),n=nickname();if(!codeRE.test(c))throw Error('كود الغرفة غير صحيح.');let r=roomRef(c),s=await get(r),room=s.val();if(!room||room.status!=='open'||room.expiresAt<=Date.now()+offset)throw Error('الغرفة غير متوفرة.');if(localUserSlot(room)){listen(c);return}let candidates=preferred?[preferred]:Array.from({length:room.capacity-1},(_,i)=>i+2);for(let i of candidates){if(room.slots?.[i])continue;try{let t=await runTransaction(ref(db,rootPath+'/'+c+'/slots/'+i),v=>v===null?{uid:u.uid,name:n,ready:false}:undefined,{applyLocally:false});if(t.committed){listen(c);say('دخلت الغرفة. اضغط أنا جاهز.');return}}catch(e){if(!String(e.code||e.message).includes('PERMISSION_DENIED'))throw e}}throw Error('المقعد لم يعد متاحاً. اختار غيره.')}
 $('join').onclick=action(()=>joinRoom(normalizeCode($('invite').value)));
 $('ready').onclick=action(async()=>{let slot=localUserSlot(current);if(!slot||!active)throw Error('لا توجد غرفة.');await set(ref(db,rootPath+'/'+active+'/slots/'+slot+'/ready'),!current.slots[slot].ready)});
 $('leave').onclick=action(async()=>{let slot=localUserSlot(current),c=active;if(!slot||slot==='1')return;await set(ref(db,rootPath+'/'+c+'/slots/'+slot),null);detach();show('lobby');say('غادرت الغرفة.')});
-$('close').onclick=action(async()=>{if(!active||current?.owner!==auth.currentUser?.uid)return;if(!confirm('تغلق الغرفة لكل اللاعبين؟'))return;await set(ref(db,rootPath+'/'+active+'/status'),'closed');detach();show('lobby');say('تم إغلاق الغرفة.')});
+$('close').onclick=action(async()=>{if(!active||current?.owner!==auth.currentUser?.uid)return;if(!confirm('تغلق الغرفة لكل اللاعبين؟'))return;let c=active,isPublic=!!current.publicUntil;await set(ref(db,rootPath+'/'+c+'/status'),'closed');if(isPublic)await set(ref(db,'asatPublicRoomsV1/'+c),null);detach();show('lobby');say('تم إغلاق الغرفة.')});
 $('playOnline').onclick=()=>{if(active&&current?.game==='domino')location.href='asat-online-domino-table.html?room='+encodeURIComponent(active)+'&v=5'};
 $('copy').onclick=action(async()=>{if(!active)return;await navigator.clipboard.writeText(active);say('تم نسخ الكود.')});
 setInterval(()=>{if(auth.currentUser?.emailVerified)renderDirectory()},15000);
-setInterval(()=>{if(auth.currentUser?.emailVerified)startDirectory()},60000);
+
 </script></body></html>
