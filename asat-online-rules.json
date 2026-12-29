@@ -97,8 +97,15 @@
         },
         "$unknown": {
           ".validate": false
+        },
+        "publicUntil": {
+          ".validate": "newData.isNumber() && newData.val() === newData.parent().child('expiresAt').val() && newData.val() > now && newData.val() <= now + 86400000"
         }
-      }
+      },
+      ".read": "auth != null && auth.token.email_verified === true && query.orderByChild === 'publicUntil' && query.startAt != null && query.startAt >= now - 120000 && query.limitToFirst != null && query.limitToFirst <= 100",
+      ".indexOn": [
+        "publicUntil"
+      ]
     },
     "asatMatchV1": {
       "$code": {
