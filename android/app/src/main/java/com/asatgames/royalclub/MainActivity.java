@@ -17,7 +17,7 @@ import android.content.res.AssetManager;
 public final class MainActivity extends ComponentActivity {
     private static final String GAME = "https://ramizmazin-collab.github.io/rzplay/";
     private static final String LOCAL = "https://appassets.androidplatform.net/assets/";
-    private static final String HOME = GAME + "asat-entry.html?v=14";
+    private static final String HOME = GAME + "asat-entry.html?v=16";
     private WebView view;
     private ValueCallback<Uri[]> chooser;
     private static final int PICK = 123;
@@ -54,6 +54,7 @@ public final class MainActivity extends ComponentActivity {
         view.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r){
                 Uri u=r.getUrl();
+                if(r.isForMainFrame() && isGame(u) && u.getPath().endsWith("/rzplay-royal-foundation.html")){w.loadUrl(u.toString().startsWith(LOCAL)?LOCAL+"offline.html":HOME);return true;}
                 if(isGame(u)){if(r.isForMainFrame()&&u.toString().startsWith(GAME))offlineFallback=false;return false;}
                 if(r.isForMainFrame() && "https".equals(u.getScheme())){
                     try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ignored){}
