@@ -6,8 +6,8 @@ android {
         applicationId 'com.asatgames.royalclub'
         minSdk 24
         targetSdk 36
-        versionCode 13
-        versionName '1.0.13-test'
+        versionCode 14
+        versionName '1.0.14-test'
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions {
