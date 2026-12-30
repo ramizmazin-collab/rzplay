@@ -17,7 +17,7 @@ import android.content.res.AssetManager;
 public final class MainActivity extends ComponentActivity {
     private static final String GAME = "https://ramizmazin-collab.github.io/rzplay/";
     private static final String LOCAL = "https://appassets.androidplatform.net/assets/";
-    private static final String HOME = GAME + "asat-entry.html?v=13";
+    private static final String HOME = GAME + "asat-entry.html?v=14";
     private WebView view;
     private ValueCallback<Uri[]> chooser;
     private static final int PICK = 123;
