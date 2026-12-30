@@ -17,7 +17,7 @@ import android.content.res.AssetManager;
 public final class MainActivity extends ComponentActivity {
     private static final String GAME = "https://ramizmazin-collab.github.io/rzplay/";
     private static final String LOCAL = "https://appassets.androidplatform.net/assets/";
-    private static final String HOME = GAME + "asat-entry.html?v=12";
+    private static final String HOME = GAME + "asat-entry.html?v=13";
     private WebView view;
     private ValueCallback<Uri[]> chooser;
     private static final int PICK = 123;
@@ -47,7 +47,8 @@ public final class MainActivity extends ComponentActivity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setMediaPlaybackRequiresUserGesture(true);
+        // ASAT owns the game audio and its in-game mute controls.
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportMultipleWindows(false);
         if(android.os.Build.VERSION.SDK_INT>=26)s.setSafeBrowsingEnabled(true);
         view.setWebViewClient(new WebViewClient(){
