@@ -63,8 +63,10 @@ public final class MainActivity extends ComponentActivity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req){
                 Uri u=req.getUrl();
-                if(!"appassets.androidplatform.net".equals(u.getHost())||!"https".equals(u.getScheme())||u.getPath()==null||!u.getPath().startsWith("/assets/"))return null;
-                String p=u.getPath().substring(8);
+                // Keep the tested Domino HTML in the signed app, even when the lobby is online.
+                boolean bundledDomino=req.isForMainFrame() && "https".equals(u.getScheme()) && "ramizmazin-collab.github.io".equals(u.getHost()) && "/rzplay/asat-domino-four.html".equals(u.getPath());
+                if(!bundledDomino && (!"appassets.androidplatform.net".equals(u.getHost())||!"https".equals(u.getScheme())||u.getPath()==null||!u.getPath().startsWith("/assets/")))return null;
+                String p=bundledDomino?"asat-domino-four.html":u.getPath().substring(8);
                 if(p.contains("..")||p.contains("\\"))return null;
                 try{InputStream in=getAssets().open(p,AssetManager.ACCESS_STREAMING);String mime=p.endsWith(".html")?"text/html":p.endsWith(".js")||p.endsWith(".mjs")?"application/javascript":p.endsWith(".css")?"text/css":p.endsWith(".png")?"image/png":p.endsWith(".jpg")||p.endsWith(".jpeg")?"image/jpeg":p.endsWith(".mp3")?"audio/mpeg":p.endsWith(".mp4")?"video/mp4":p.endsWith(".svg")?"image/svg+xml":"application/octet-stream";return new WebResourceResponse(mime,mime.startsWith("text")||mime.contains("javascript")?"UTF-8":null,in);}catch(Exception ignored){return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",java.util.Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));}
             }
